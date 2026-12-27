@@ -58,7 +58,12 @@
           .catch(()=>{requestButton.disabled=false;document.querySelector('#requestStatus').textContent='Pengiriman gagal. Coba lagi.'});
       });
     }
-    google.script.run.withSuccessHandler(showIdentity).withFailureHandler(err=>{count.textContent='Login Google diperlukan';items.innerHTML='<div class="state error">'+escapeHtml(err.message||'Login dengan akun Google untuk melanjutkan.')+'</div>';}).getAdminIdentity();
+    if(!window.google||!google.script||!google.script.run){
+      count.textContent='Berkas panel admin';
+      items.innerHTML='<div class="state">Ini adalah berkas sumber panel admin, jadi login Google belum berjalan. Panel harus dipasang dan dibuka lewat URL Web app Google Apps Script yang berakhir dengan <b>?page=admin</b>.</div>';
+    }else{
+      google.script.run.withSuccessHandler(showIdentity).withFailureHandler(err=>{count.textContent='Login Google diperlukan';items.innerHTML='<div class="state error">'+escapeHtml(err.message||'Login dengan akun Google untuk melanjutkan.')+'</div>';}).getAdminIdentity();
+    }
     document.querySelector('#refresh').addEventListener('click',load);
   </script>
 </body>
