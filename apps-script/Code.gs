@@ -107,7 +107,7 @@ function adminDecide(id, decision) {
 
 function getAdminIdentity() {
   const email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  return { email: email, isAdmin: Boolean(email && isAdmin_(email)), ownerEmail: OWNER_EMAIL };
+  return { email: email, ownerEmail: OWNER_EMAIL };
 }
 
 function requireAdmin_() {
@@ -142,8 +142,8 @@ function database_() {
     spreadsheet = SpreadsheetApp.create('Wis Rentcar - Database Ulasan dan Admin');
     id = spreadsheet.getId();
     properties.setProperty('REVIEW_SPREADSHEET_ID', id);
-    try { spreadsheet.addEditor(OWNER_EMAIL); } catch (_) {}
   }
+  try { spreadsheet.addEditor(OWNER_EMAIL); } catch (_) {}
   ensureSheet_(spreadsheet, REVIEW_SHEET_NAME, ['Waktu disetujui', 'Nama', 'Kota asal', 'Bintang', 'Komentar']);
   ensureSheet_(spreadsheet, PENDING_REVIEW_SHEET, ['ID', 'Waktu dikirim', 'Nama', 'Kota asal', 'Bintang', 'Komentar', 'Status']);
   const admins = ensureSheet_(spreadsheet, ADMIN_SHEET_NAME, ['Email', 'Status', 'Waktu daftar', 'Token persetujuan', 'ID permintaan']);
