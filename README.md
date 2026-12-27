@@ -2,14 +2,26 @@
 
 Website pengenalan Wis Rentcar — rental mobil dan layanan perjalanan.
 
-## Publish with GitHub Pages
+## File website
 
-Repository Settings → Pages → Build and deployment → GitHub Actions.
-
+- `index.html` dan aset gambar ada di folder `outputs`.
+- `wis-rentcar-website.zip` berisi salinan paket website dan backend ulasan untuk disimpan di laptop.
 
 ## Ulasan pelanggan
 
-Formulir ulasan meminta nama, kota asal, penilaian bintang, dan komentar. Saat dikirim, WhatsApp terbuka dengan pesan permintaan persetujuan untuk nomor Wis Rentcar. Ulasan tidak langsung tampil di website.
+Pengunjung mengirim nama, kota asal, bintang, dan komentar melalui formulir. Ulasan masuk ke antrean admin dan baru tampil di website setelah disetujui.
 
-GitHub Pages menayangkan file statis dan tidak bisa membaca persetujuan WhatsApp atau menyimpan ulasan dari pengunjung. Setelah pelanggan mengirim pesan dan Wis Rentcar menyetujui ulasan, tambahkan ulasan tersebut di dalam elemen `.review-list` pada `index.html`, lalu simpan dan publikasikan perubahan website. Jangan memasukkan ulasan sebelum persetujuan diterima.
+## Panel admin ulasan
+
+Panel admin terpisah dibuat dengan Google Apps Script HTML Service. Admin login dengan Google lalu dapat meminta pendaftaran langsung di halaman admin. Permintaan pendaftaran dikirim ke `akunspekgabut@gmail.com`; pemilik menyetujui atau menolak lewat tautan Gmail. Untuk memasangnya:
+
+1. Buka project Apps Script yang mengelola ulasan.
+2. Ganti isi `Code.gs` dengan `apps-script/Code.gs`, lalu tambahkan file HTML bernama `Admin` dan salin `apps-script/Admin.html`.
+3. Deploy ulang deployment publik yang sudah dipakai website dengan opsi **Execute as: Me** dan akses **Anyone**. URL itu tetap dipakai sebagai `REVIEW_API_URL` di `index.html`.
+4. Buat deployment Web app kedua untuk panel admin dengan **Execute as: User accessing the web app** dan akses **Anyone with Google account**. Admin yang diizinkan adalah `akunspekgabut@gmail.com`.
+5. Buka URL deployment kedua dengan tambahan `?page=admin`, misalnya `https://script.google.com/macros/s/ID_DEPLOYMENT_ADMIN/exec?page=admin`.
+6. Admin login menggunakan akun Google. Akun pemilik `akunspekgabut@gmail.com` otomatis dapat mengelola panel. Akun lain mengirim permintaan pendaftaran dari halaman admin dan menunggu persetujuan pemilik lewat Gmail. Beri akses Editor ke spreadsheet ulasan kepada setiap admin yang disetujui.
+
+Deployment pertama menjalankan penerimaan ulasan publik. Deployment kedua memakai identitas akun yang sedang login, lalu server hanya mengizinkan akun admin yang sudah ditetapkan untuk menyetujui atau menolak ulasan.
+
 
