@@ -37,7 +37,6 @@
       google.script.run.withSuccessHandler(message=>{card.remove();count.textContent=(items.querySelectorAll('.card').length)+' ulasan menunggu';if(!items.querySelector('.card'))items.innerHTML='<div class="state">'+escapeHtml(message)+' Belum ada ulasan lain yang menunggu persetujuan.</div>'}).withFailureHandler(err=>{buttons.forEach(b=>b.disabled=false);alert(err.message||'Keputusan tidak dapat disimpan.')}).adminDecide(card.dataset.id,decision);
     }
     function showIdentity(identity){
-      document.querySelector('#registerPanel').classList.remove('hidden');
       const requestButton=document.querySelector('#requestAccess');
       const label=document.querySelector('#identityText');
       if(!identity.email){
@@ -46,17 +45,24 @@
         items.innerHTML='<div class="state">Halaman admin memerlukan login Google.</div>';return;
       }
       label.textContent='Akun aktif: '+identity.email+'. Permintaan akses akan dikirim ke '+identity.ownerEmail+' untuk disetujui.';
-      requestButton.disabled=identity.isAdmin;
-      requestButton.textContent=identity.isAdmin?'Akun ini sudah terdaftar sebagai admin':'Kirim permintaan persetujuan';
-      if(identity.isAdmin){document.querySelector('#refresh').classList.remove('hidden');document.querySelector('#registerPanel').classList.add('hidden');load();return}
-      count.textContent='Akses admin belum disetujui';
-      items.innerHTML='<div class="state">Dashboard ulasan akan terbuka setelah pemilik menyetujui akses admin lewat Gmail.</div>';
-      requestButton.addEventListener('click',()=>{
-        requestButton.disabled=true;document.querySelector('#requestStatus').textContent='Mengirim permintaan…';
-        fetch('https://script.google.com/macros/s/AKfycbzuCNIBJ4yNOj3jgihWbajh7HgwEUpBzxa0NrsqMl0dXkF0wMZC3lntXl7-BSSNmz2w/exec',{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({action:'admin-request',email:identity.email}).toString()})
-          .then(()=>document.querySelector('#requestStatus').textContent='Permintaan terkirim. Pemilik akan menyetujuinya melalui Gmail.')
-          .catch(()=>{requestButton.disabled=false;document.querySelector('#requestStatus').textContent='Pengiriman gagal. Coba lagi.'});
-      });
+      google.script.run.withSuccessHandler(rows=>{
+        document.querySelector('#registerPanel').classList.add('hidden');
+        document.querySelector('#refresh').classList.remove('hidden');
+        count.textContent=rows.length+' ulasan menunggu';
+        render(rows);
+      }).withFailureHandler(()=>{
+        document.querySelector('#registerPanel').classList.remove('hidden');
+        requestButton.disabled=false;
+        requestButton.textContent='Kirim permintaan persetujuan';
+        count.textContent='Akses admin belum disetujui';
+        items.innerHTML='<div class="state">Dashboard ulasan akan terbuka setelah pemilik menyetujui akses admin lewat Gmail.</div>';
+        requestButton.addEventListener('click',()=>{
+          requestButton.disabled=true;document.querySelector('#requestStatus').textContent='Mengirim permintaan…';
+          fetch('https://script.google.com/macros/s/AKfycbzuCNIBJ4yNOj3jgihWbajh7HgwEUpBzxa0NrsqMl0dXkF0wMZC3lntXl7-BSSNmz2w/exec',{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({action:'admin-request',email:identity.email}).toString()})
+            .then(()=>document.querySelector('#requestStatus').textContent='Permintaan terkirim. Pemilik akan menyetujuinya melalui Gmail.')
+            .catch(()=>{requestButton.disabled=false;document.querySelector('#requestStatus').textContent='Pengiriman gagal. Coba lagi.'});
+        },{once:true});
+      }).adminListPending();
     }
     if(!window.google||!google.script||!google.script.run){
       count.textContent='Berkas panel admin';
