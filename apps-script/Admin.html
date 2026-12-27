@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{font-family:Arial,sans-serif;color:#102a43;background:#f2f7ff;font-synthesis:none}*{box-sizing:border-box}body{margin:0}.top{background:#fff;border-bottom:1px solid #d9e5f3;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font-weight:800;font-size:20px}.brand b{color:#075dff}.wrap{max-width:960px;margin:44px auto;padding:0 20px}.eyebrow{color:#075dff;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(30px,5vw,44px);margin:10px 0}p{color:#58708a;line-height:1.6}.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:26px 0 16px}.count{font-weight:700;color:#42617d}.btn{border:0;border-radius:10px;padding:12px 17px;background:#075dff;color:white;font-size:15px;font-weight:700;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.card{background:#fff;border:1px solid #dce7f4;border-radius:16px;padding:22px;margin:14px 0;box-shadow:0 12px 32px #163a6010}.meta{display:flex;justify-content:space-between;gap:12px;align-items:start}.name{font-size:18px;font-weight:750}.city,.date{color:#64809a;font-size:14px;margin-top:5px}.stars{color:#f5a400;font-size:21px;letter-spacing:2px;margin:15px 0 8px}.comment{white-space:pre-wrap;color:#29445f;margin:0}.actions{display:flex;gap:10px;margin-top:20px}.reject{background:#eaf0f7;color:#27425c}.state{padding:25px;background:#fff;border:1px dashed #bfd0e4;border-radius:14px;color:#58708a}.error{color:#a62626}.hidden{display:none}@media(max-width:600px){.top{padding:16px}.wrap{margin:30px auto}.bar,.meta{align-items:flex-start;flex-direction:column}.actions .btn{flex:1}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="brand"><b>Wis</b> Rentcar · Admin</div><button class="btn hidden" id="refresh" type="button">Muat ulang</button></header>
+  <main class="wrap">
+    <div class="eyebrow">Panel persetujuan</div>
+    <h1>Ulasan pelanggan</h1>
+    <p>Ulasan yang dikirim pelanggan akan muncul di sini. Setujui untuk menampilkannya ke publik, atau tolak untuk menghapusnya dari antrean.</p>
+    <div class="bar"><div class="count" id="count">Memeriksa akun Google…</div></div>
+    <section class="card hidden" id="registerPanel"><h2>Minta akses admin</h2><p id="identityText">Memeriksa akun yang sedang login…</p><button class="btn" id="requestAccess" type="button" disabled>Kirim permintaan persetujuan</button><p id="requestStatus" aria-live="polite"></p></section>
+    <div id="items" aria-live="polite"><div class="state">Menghubungkan ke panel admin…</div></div>
+  </main>
+  <script>
+    const items = document.querySelector('#items');
+    const count = document.querySelector('#count');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function load(){
+      count.textContent='Memuat antrean…'; items.innerHTML='<div class="state">Mengambil ulasan yang menunggu persetujuan…</div>';
+      google.script.run.withSuccessHandler(render).withFailureHandler(err=>{count.textContent='Akses admin diperlukan';items.innerHTML='<div class="state error">'+escapeHtml(err.message||'Tidak dapat memuat ulasan. Login dengan akun admin yang diizinkan.')+'</div>'}).adminListPending();
+    }
+    function render(rows){
+      count.textContent=rows.length+' ulasan menunggu';
+      if(!rows.length){items.innerHTML='<div class="state">Belum ada ulasan yang menunggu persetujuan.</div>';return}
+      items.innerHTML=rows.map(({id,review:r})=>'<article class="card" data-id="'+escapeHtml(id)+'"><div class="meta"><div><div class="name">'+escapeHtml(r.name)+'</div><div class="city">'+escapeHtml(r.city)+'</div></div><div class="date">'+escapeHtml(r.submittedAt?new Date(r.submittedAt).toLocaleString('id-ID'):'')+'</div></div><div class="stars" aria-label="'+escapeHtml(r.rating)+' dari 5 bintang">'+'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'</div><p class="comment">'+escapeHtml(r.comment)+'</p><div class="actions"><button class="btn" data-decision="approve">Setujui & tampilkan</button><button class="btn reject" data-decision="reject">Tolak</button></div></article>').join('');
+      items.querySelectorAll('[data-decision]').forEach(button=>button.addEventListener('click',()=>decide(button.closest('.card'),button.dataset.decision)));
+    }
+    function decide(card,decision){
+      const buttons=card.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+      google.script.run.withSuccessHandler(message=>{card.remove();count.textContent=(items.querySelectorAll('.card').length)+' ulasan menunggu';if(!items.querySelector('.card'))items.innerHTML='<div class="state">'+escapeHtml(message)+' Belum ada ulasan lain yang menunggu persetujuan.</div>'}).withFailureHandler(err=>{buttons.forEach(b=>b.disabled=false);alert(err.message||'Keputusan tidak dapat disimpan.')}).adminDecide(card.dataset.id,decision);
+    }
+    function showIdentity(identity){
+      document.querySelector('#registerPanel').classList.remove('hidden');
+      const requestButton=document.querySelector('#requestAccess');
+      const label=document.querySelector('#identityText');
+      if(!identity.email){
+        count.textContent='Login Google diperlukan';
+        label.textContent='Login di Google dengan akun yang ingin didaftarkan sebagai admin, lalu muat ulang halaman ini.';
+        items.innerHTML='<div class="state">Halaman admin memerlukan login Google.</div>';return;
+      }
+      label.textContent='Akun aktif: '+identity.email+'. Permintaan akses akan dikirim ke '+identity.ownerEmail+' untuk disetujui.';
+      requestButton.disabled=identity.isAdmin;
+      requestButton.textContent=identity.isAdmin?'Akun ini sudah terdaftar sebagai admin':'Kirim permintaan persetujuan';
+      if(identity.isAdmin){document.querySelector('#refresh').classList.remove('hidden');document.querySelector('#registerPanel').classList.add('hidden');load();return}
+      count.textContent='Akses admin belum disetujui';
+      items.innerHTML='<div class="state">Dashboard ulasan akan terbuka setelah pemilik menyetujui akses admin lewat Gmail.</div>';
+      requestButton.addEventListener('click',()=>{
+        requestButton.disabled=true;document.querySelector('#requestStatus').textContent='Mengirim permintaan…';
+        fetch('https://script.google.com/macros/s/AKfycbzuCNIBJ4yNOj3jgihWbajh7HgwEUpBzxa0NrsqMl0dXkF0wMZC3lntXl7-BSSNmz2w/exec',{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({action:'admin-request',email:identity.email}).toString()})
+          .then(()=>document.querySelector('#requestStatus').textContent='Permintaan terkirim. Pemilik akan menyetujuinya melalui Gmail.')
+          .catch(()=>{requestButton.disabled=false;document.querySelector('#requestStatus').textContent='Pengiriman gagal. Coba lagi.'});
+      });
+    }
+    google.script.run.withSuccessHandler(showIdentity).withFailureHandler(err=>{count.textContent='Login Google diperlukan';items.innerHTML='<div class="state error">'+escapeHtml(err.message||'Login dengan akun Google untuk melanjutkan.')+'</div>';}).getAdminIdentity();
+    document.querySelector('#refresh').addEventListener('click',load);
+  </script>
+</body>
+</html>
+
